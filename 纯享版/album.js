@@ -4,11 +4,14 @@ import {mountTilt} from './tilt.js?v=9.3';
 import {prepareAlbum} from './startup.js?v=11.12';
 import {albumMusic,sceneSong,createSoundtrack} from './soundtrack.js?v=11.12';
 import {artworkURL,entranceDuration,printMaps} from './opening.js?v=11.15';
-import {mountFlowField} from './flow-field.js?v=9.5';
+import {mountFlowField} from './flow-field.js?v=11.16';
 import {fadeCopy,revealCopy} from './scene-copy.js?v=10.2';
 import {story} from './story-data.js?v=11.14';
 
 const $=id=>document.getElementById(id),drawer=$('drawer'),stage=$('stage'),copy=$('copy');
+// On the Home Screen the title and date share the player's safe-area grid.
+if(document.documentElement.classList.contains('home-screen'))
+ $('stageWrap').before(document.querySelector('.event-poster'));
 // Enable a specific occasion here only when the album design calls for a toast.
 const toastScenes=new Set();
 let toastTimer;
