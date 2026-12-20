@@ -1,7 +1,7 @@
 import {tiltAngle} from './tilt.js?v=9.3';
-import {openingMs,trackListPhase,openingPose,insertionPose,driveLayout,memoryGrid,gatherDuration,gatherStagger,gatherOrigins,entranceDuration,settledFloat} from './opening.js?v=11.14';
+import {openingMs,openingPose,insertionPose,driveLayout,memoryGrid,gatherDuration,gatherStagger,gatherOrigins,entranceDuration,settledFloat} from './opening.js?v=11.15';
 import * as T from './vendor/three.module.js';
-import {makeDisplay} from './objects.js?v=11.14';
+import {makeDisplay} from './objects.js?v=11.15';
 
 import {highlightPass} from './highlight-pass.js?v=8.2';
 
@@ -66,7 +66,7 @@ export function gallery(host,settings,editing=false){
   {},{}, {},
   {print:['06 拍立得',card],orb:['炫彩記憶球',orb]}
  ];
- let layoutPage=1;
+ let layoutPage=0;
  const original=new Map(),pivot=new T.Vector3(),pointWorld=new T.Vector3(),shift=new T.Vector3();
  const rotation=new T.Quaternion(),worldQ=new T.Quaternion(),parentQ=new T.Quaternion(),angles=new T.Euler();
  function restoreLayout(){
@@ -100,7 +100,7 @@ export function gallery(host,settings,editing=false){
  let page=-1,source=-1,start=0,leaving=0,lastDraw=0,aimX=0,aimY=0,tx=0,ty=0;
  let childOrigins=new Map(),origins=new Map(),w=1,h=1,zone;
  let directTilt=false;
- let casePhase=1,rewind=0;
+ let casePhase=0,phaseAtEntry=0,rewind=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  function resize(){
   w=host.clientWidth;h=host.clientHeight;if(!w||!h)return;
@@ -143,6 +143,9 @@ export function gallery(host,settings,editing=false){
    });
   }
   restoreLayout();
+  phaseAtEntry=casePhase;
+  if(n===1&&from!==0)phaseAtEntry=from===2?.22:0;
+  if(n===0&&from!==1)phaseAtEntry=0;
   source=from;page=n;rewind=0;start=performance.now();leaving=0;all.forEach(m=>m.visible=false);resize();
   render(start,true);
  }
@@ -157,15 +160,20 @@ export function gallery(host,settings,editing=false){
   const {width:zw,height:zh,x,y}=zone;
   function show(m,to,t=enter,init=null){m.visible=true;place(m,to,origins.get(m)||init,t)}
   if(page<=2){
-   casePhase=page===2?1:trackListPhase(age,reduced);
-   const {focus}=openingPose(casePhase);
-   jewel.hinge.rotation.y=-2.69;
+   // The disc rides the tray until the lid has physically swung past its edge.
+   const goal=page===0?0:1,distance=Math.abs(goal-phaseAtEntry);
+   const travel=distance<.001?1:clamp(age/(openingMs*distance));
+   casePhase=page===2?1:reduced?(page===1&&age<2450?.5:goal):mix(phaseAtEntry,goal,travel);
+   const {lid,focus,spread}=openingPose(casePhase);
+   jewel.hinge.rotation.y=-lid*2.69;
+   const closedSize=Math.min(zw*.84/3.35,zh*.86/3.3);
    const openSize=Math.min(zw*.83/6.0,zh*.61/3.2);
+   const closed=pose(x,y,0,closedSize,-.16+pitch,yaw+.17,.115);
    const open=pose(x+openSize*1.36,y-zh*.13,0,openSize,-.34+pitch,-.04+yaw,.015);
    const size=Math.min(zw*.70/2.72,zh*.65/2.72);
    const hovering=framed(0,y+zh*.105,openSize*2.8,size,-8*Math.PI/180+pitch,yaw,-.025);
    if(page<2){
-    jewel.object.visible=true;place(jewel.object,open);
+    jewel.object.visible=true;place(jewel.object,open,closed,spread);
     if(focus>0){
      jewel.object.updateMatrixWorld(true);
      const center=jewel.object.worldToLocal(jewel.inner.getWorldPosition(new T.Vector3()));
@@ -173,6 +181,11 @@ export function gallery(host,settings,editing=false){
      closeup.pos.sub(center.multiplyScalar(closeup.s).applyQuaternion(closeup.q));
      place(jewel.object,closeup,read(jewel.object),focus);
     }
+    if(page===0&&source!==1&&!reduced){
+     const rise=ease((age-(source===13?170:0))/1050);
+     jewel.object.position.y-=(1-rise)*(h+closedSize*2.2);jewel.object.rotation.y+=(1-rise)*.17;
+    }
+    if(page===1&&source===0&&age<550&&origins.has(jewel.object))place(jewel.object,read(jewel.object),origins.get(jewel.object),ease(age/550));
     if(source===2&&age<650&&origins.has(jewel.object))place(jewel.object,read(jewel.object),origins.get(jewel.object),ease(age/650));
     // Author the independent hover pose first. Constrain it to the tray after
     // layout, tilt and the transition from the preceding scene have all run.
@@ -238,7 +251,7 @@ export function gallery(host,settings,editing=false){
   }
   // Both generations occupy one scene throughout a turn. The outgoing model
   // continues from its last drawn pose while the new one is already arriving.
-  if(age<950&&!reduced&&!(page===1&&source===13)){
+  if(age<950&&!reduced&&!(page===0&&source===13)){
    const t=ease(age/950),direction=page>=source?1:-1;
    for(const [m,a] of origins){
     if(m===drive.front||m===drive.back||m.visible||page<=2&&(m===jewel.object||m===disc)||source===2&&m===disc)continue;
@@ -264,7 +277,7 @@ export function gallery(host,settings,editing=false){
     for(const m of shared)if(m.visible&&origins.has(m))place(m,read(m),origins.get(m),t);
    }
   }
-  if(page===1){
+  if(page===0||page===1){
    const {release,float}=openingPose(casePhase);
    if(float<1){
     const seated=read(jewel.object);
@@ -288,10 +301,11 @@ export function gallery(host,settings,editing=false){
  }
  const rimPoints=Array.from({length:96},(_,i)=>{const a=2*Math.PI*i/96;return new T.Vector3(1.372*Math.cos(a),1.372*Math.sin(a),.008)});
  const point=new T.Vector3();
- setPage(1);return {setPage,fadeResult,setLayoutPage(n){layoutPage=n},layoutItems(n){return Object.entries(byPage[n]||{}).map(([id,item])=>[id,item[0]])},discTop(){
+ setPage(0);return {setPage,fadeResult,setLayoutPage(n){layoutPage=n},layoutItems(n){return Object.entries(byPage[n]||{}).map(([id,item])=>[id,item[0]])},discTop(){
   let top=h;for(const v of rimPoints){point.copy(v).applyMatrix4(disc.matrixWorld).project(camera);top=Math.min(top,(1-point.y)*h/2)}return top;
  },entryComplete(){
   if(page===1)return casePhase>=1;
+  if(page===0&&source===1)return casePhase<=0&&(reduced||lastDraw-start>=710);
   return reduced||lastDraw-start>=entranceDuration(page)
  },rewindTo(value){rewind=value},exitPage(){leaving=performance.now()},render,aim};
 }
