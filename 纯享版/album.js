@@ -3,7 +3,7 @@ import {burstConfetti} from './confetti.js?v=11.3';
 import {mountTilt} from './tilt.js?v=9.3';
 import {prepareAlbum} from './startup.js?v=11.12';
 import {albumMusic,sceneSong,createSoundtrack} from './soundtrack.js?v=11.12';
-import {artworkURL,entranceDuration,printMaps} from './opening.js?v=11.14';
+import {artworkURL,entranceDuration,printMaps} from './opening.js?v=11.15';
 import {mountFlowField} from './flow-field.js?v=9.5';
 import {fadeCopy,revealCopy} from './scene-copy.js?v=10.2';
 import {story} from './story-data.js?v=11.14';
@@ -22,9 +22,10 @@ function showToast(scene,text){
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // The stage and music use fixed scene IDs. All navigation follows this sequence.
-const first=1,rewind=2,memory=9,finale=13;
+const first=0,trackList=1,rewind=2,memory=9,finale=13;
 const pages=new Map([
- [first,{menu:'曲目表',title:'百德新街二周目',meta:'製作人 GET　／　發行商 GEE',lines:[story.sleeveNote]}],
+ [first,{menu:'百德新街二周目'}],
+ [trackList,{menu:'曲目表',title:'百德新街二周目',meta:'製作人 GET　／　發行商 GEE',lines:[story.sleeveNote]}],
  [rewind,{}],
  ...story.tracks.map(t=>[t.track+2,{menu:'0'+t.track+'　'+t.title,title:t.title,meta:'TRACK 0'+t.track+'　／　'+t.date,lines:t.lines}]),
  [memory,{menu:'猿糞',title:'猿糞真係好神奇',meta:'12.19　／　第二屆群聚',lines:story.memory}],
@@ -97,6 +98,7 @@ function heading(item,n){
  const span=document.createElement('span');span.textContent=lead;h.append(span,item.title.slice(lead.length));
 }
 function textAt(n){
+ if(n===first)return document.querySelector('.event-poster');
  if(n===rewind)return $('dateReel');
  if(n===finale)return $('result');
  return copy;
@@ -279,7 +281,7 @@ function tick(now){
 const query=new URLSearchParams(location.search);
 const start=query.get('scene')==='06'?finale:query.get('scene')==='memory'?memory:first;
 const boot=window.coverBoot;
-const display=import('./display.js?v=11.14').catch(()=>null);
+const display=import('./display.js?v=11.15').catch(()=>null);
 await boot.styles;
 boot.begin();
 const fonts=Promise.allSettled([document.fonts.load('800 18px "Recap Latin"','TRACK 06'),
@@ -306,7 +308,7 @@ try{
  document.body.classList.add('live-model');
 }catch(error){
  console.info('使用三維模型定格預覽',error.message);
- const {flatGallery}=await import('./still-display.js?v=11.14');
+ const {flatGallery}=await import('./still-display.js?v=11.15');
  controller=flatGallery(stage,poses);
 }
 await media;
