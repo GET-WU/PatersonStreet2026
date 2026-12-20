@@ -3,10 +3,10 @@ import {burstConfetti} from './confetti.js?v=11.3';
 import {mountTilt} from './tilt.js?v=9.3';
 import {prepareAlbum} from './startup.js?v=11.12';
 import {albumMusic,sceneSong,createSoundtrack} from './soundtrack.js?v=11.12';
-import {artworkURL,entranceDuration,printMaps} from './opening.js?v=11.7';
+import {artworkURL,entranceDuration,printMaps} from './opening.js?v=11.14';
 import {mountFlowField} from './flow-field.js?v=9.5';
 import {fadeCopy,revealCopy} from './scene-copy.js?v=10.2';
-import {story} from './story-data.js?v=9.4';
+import {story} from './story-data.js?v=11.14';
 
 const $=id=>document.getElementById(id),drawer=$('drawer'),stage=$('stage'),copy=$('copy');
 // Enable a specific occasion here only when the album design calls for a toast.
@@ -21,14 +21,16 @@ function showToast(scene,text){
  toastTimer=setTimeout(clearToast,2600);
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const pages=[
- {title:'',meta:'',lines:[]},
- {title:'百德新街二周目',meta:'製作人 GET　／　發行商 GEE',lines:[story.sleeveNote]},
- {title:'',meta:'',lines:[]},
- ...story.tracks.map(t=>({title:t.title,meta:'TRACK 0'+t.track+'　／　'+t.date,lines:t.lines,song:t.song})),
- {title:'其實我知\n今晚會抽到你。',meta:'12.19　／　第二屆群聚',lines:story.tribute},
- {title:'猿糞真係好神奇',meta:'12.19　／　第二屆群聚',lines:story.memory},
-];
+// The stage and music use fixed scene IDs. All navigation follows this sequence.
+const first=1,rewind=2,memory=9,finale=13;
+const pages=new Map([
+ [first,{menu:'曲目表',title:'百德新街二周目',meta:'製作人 GET　／　發行商 GEE',lines:[story.sleeveNote]}],
+ [rewind,{}],
+ ...story.tracks.map(t=>[t.track+2,{menu:'0'+t.track+'　'+t.title,title:t.title,meta:'TRACK 0'+t.track+'　／　'+t.date,lines:t.lines}]),
+ [memory,{menu:'猿糞',title:'猿糞真係好神奇',meta:'12.19　／　第二屆群聚',lines:story.memory}],
+ [finale,{menu:'06　炫彩記憶球'}]
+]);
+const order=[...pages.keys()];
 $('albumNote').textContent=story.sleeveNote;
 const poses=poseSettings();
 const songs=[];
@@ -94,17 +96,15 @@ function heading(item,n){
  if(!lead){h.textContent=item.title;return}
  const span=document.createElement('span');span.textContent=lead;h.append(span,item.title.slice(lead.length));
 }
-// The artwork and soundtrack use the original scene IDs.
-const memory=9,finale=13;
 function textAt(n){
- if(n===2)return $('dateReel');
+ if(n===rewind)return $('dateReel');
  if(n===finale)return $('result');
- return n===0?document.querySelector('.event-poster'):copy;
+ return copy;
 }
 function setPage(n,from=-1){
  if(page===2)music?.stopRewind();
  if(sharing.open&&n!==13)cancelShare();
- if(from===13&&n===0)controller?.fadeResult?.();
+ if(from===finale&&n===first)controller?.fadeResult?.();
  const fadingDate=from===2&&n!==2&&!reduced&&$('dateReel').style.visibility==='visible';
  dateFade?.cancel();dateFade=null;
  document.querySelector('.finale-confetti')?.remove();
@@ -115,7 +115,6 @@ function setPage(n,from=-1){
  page=n;document.body.dataset.page=n;
  document.body.classList.toggle('finale',n===finale);
  document.body.classList.toggle('hero',n<3);
- document.body.classList.toggle('text-only',n===8);
  $('result').hidden=n!==finale;
  $('dateReel').hidden=n!==2&&!fadingDate;
  if(fadingDate){
@@ -123,12 +122,13 @@ function setPage(n,from=-1){
   dateFade.finished.then(()=>{if(page!==2)$('dateReel').hidden=true},()=>{});
  }
  $('menu').hidden=n===finale;
- $('player').style.setProperty('--percent',(n===finale?100:(n+1)/(pages.length+1)*100)+'%');
+ $('player').style.setProperty('--percent',((order.indexOf(n)+1)/order.length*100)+'%');
  $('advance').disabled=true;
  if(n===2){dateStart=null;$('dateReel').style.visibility='hidden';dateAt(0)}
- const item=pages[n];
- if(item){heading(item,n);$('meta').textContent=item.meta;$('lines').replaceChildren(...item.lines.map(para));$('media').replaceChildren();
-
+ const item=pages.get(n);
+ if(item.lines){
+  heading(item,n);$('meta').textContent=item.meta;
+  $('lines').replaceChildren(...item.lines.map(para));$('media').replaceChildren();
  }
  controller?.setLayoutPage?.(n);
  controller.setPage(n,from);
@@ -149,27 +149,30 @@ function afterTextExit(action,destination){
  }).finally(()=>{fade?.cancel();if(epoch===stamp)busy=false});
 }
 function navigate(n){
- if(n<0||(n>memory&&n!==finale)||busy||n===page)return;
+ if(!pages.has(n)||busy||n===page)return;
  afterTextExit(()=>setPage(n,page),n);
 }
 
 function ready(){
  return showing&&!busy&&!drawer.open&&!sharing.open&&!!controller?.entryComplete();
 }
-function canAdvance(){return page>=0&&page<=memory&&page!==2&&ready()}
+function canAdvance(){return pages.has(page)&&page!==finale&&page!==rewind&&ready()}
 function syncAdvance(){
  const disabled=!canAdvance();
  if($('advance').disabled!==disabled)$('advance').disabled=disabled;
 }
 function advance(){
- if(canAdvance())navigate(page===memory?finale:page+1);
+ if(canAdvance())navigate(order[order.indexOf(page)+1]);
 }
 function previous(){
- if(page===finale&&ready())navigate(memory);
- else if(page>0&&canAdvance())navigate(page-1);
+ if(page===first||page===rewind||!ready())return;
+ const index=order.indexOf(page);
+ // The date rewind plays forward automatically, so a back swipe skips it.
+ const back=order[index-1];
+ navigate(back===rewind?order[index-2]:back);
 }
 $('advance').onclick=advance;
-$('restart').onclick=()=>navigate(0);
+$('restart').onclick=()=>navigate(first);
 const sharing=$('sharing');
 const shareURL=new URL('./',location.href).href;
 let sharingNow=false;
@@ -230,10 +233,9 @@ document.addEventListener('keydown',e=>{
  if(['ArrowLeft','ArrowUp'].includes(e.key)){e.preventDefault();previous()}
 });
 $('menu').onclick=()=>{if(busy)return;music?.stopRewind();drawer.showModal();syncAdvance()};$('close').onclick=()=>drawer.close();drawer.addEventListener('close',()=>{prevTime=performance.now();syncAdvance()});
-const entries=[[0,'百德新街二周目'],[1,'曲目表'],...story.tracks.map(t=>[t.track+2,'0'+t.track+'　'+t.title]),
- [8,'某种预感'],[memory,'猿糞'],[finale,'06　炫彩記憶球']];
-for(const [n,title] of entries){
- const b=document.createElement('button');b.textContent=title;
+for(const [n,item] of pages){
+ if(!item.menu)continue;
+ const b=document.createElement('button');b.textContent=item.menu;
  b.onclick=()=>{drawer.close();navigate(n)};
  $('entries').append(b);
 }
@@ -265,7 +267,7 @@ function tick(now){
      const t=Math.min(1,(clock-dateStart)/duration);
      music?.rewind(duration,t);
      dateAt(.58*t+.42*t*t*(3-2*t));
-     if(t===1&&clock>=2650)navigate(3);
+     if(t===1&&clock>=2650)navigate(order[order.indexOf(rewind)+1]);
     }
    }else controller.render(now);
   if(finaleBurstPending&&controller?.entryComplete()){
@@ -275,9 +277,9 @@ function tick(now){
  syncAdvance();requestAnimationFrame(tick)
 }
 const query=new URLSearchParams(location.search);
-const start=query.get('scene')==='06'?finale:query.get('scene')==='memory'?memory:0;
+const start=query.get('scene')==='06'?finale:query.get('scene')==='memory'?memory:first;
 const boot=window.coverBoot;
-const display=import('./display.js?v=11.11').catch(()=>null);
+const display=import('./display.js?v=11.14').catch(()=>null);
 await boot.styles;
 boot.begin();
 const fonts=Promise.allSettled([document.fonts.load('800 18px "Recap Latin"','TRACK 06'),
@@ -304,7 +306,7 @@ try{
  document.body.classList.add('live-model');
 }catch(error){
  console.info('使用三維模型定格預覽',error.message);
- const {flatGallery}=await import('./still-display.js?v=11.10');
+ const {flatGallery}=await import('./still-display.js?v=11.14');
  controller=flatGallery(stage,poses);
 }
 await media;

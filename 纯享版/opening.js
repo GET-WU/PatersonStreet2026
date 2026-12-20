@@ -1,14 +1,17 @@
-// All views use the same hinge, booklet close-up, release and lift timings.
-export const openingMs=5400;
+// Start at the open booklet. Keep the original hold, release and lift timing.
+const trackListStart=.33;
+export const openingMs=5400*(1-trackListStart);
+export function trackListPhase(age,reduced){
+ if(reduced)return age<2450?.5:1;
+ return Math.min(1,trackListStart+age/5400);
+}
 function ramp(phase,start,end){
  const t=Math.max(0,Math.min(1,(phase-start)/(end-start)));
  return t*t*t*(t*(t*6-15)+10);
 }
 export function openingPose(phase){
  return {
-  lid:ramp(phase,0,.22),
-  spread:ramp(phase,0,.23),
-  focus:ramp(phase,.17,.33)*(1-ramp(phase,.69,.84)),
+  focus:1-ramp(phase,.69,.84),
   release:ramp(phase,.835,.91),
   float:ramp(phase,.91,1)
  };
@@ -55,5 +58,5 @@ export const printMaps={
  3:artworkURL('art/memory-03.webp'),
  4:artworkURL('art/memory-04.webp'),
  5:artworkURL('art/memory-05.webp'),
- 6:'art/memory-06.jpg'
+ 6:'art/memory-06.jpg?v=5860e37d'
 };
