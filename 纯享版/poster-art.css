@@ -1,0 +1,40 @@
+/* Full-bleed fields are composed independently for phone and landscape; scaling a
+   single square texture would push the quiet type area outside the screen. */
+body {
+  --fluid-mobile:url("art/posters/sleeve-p.webp");
+  --fluid-wide:url("art/posters/sleeve-w.webp");
+
+
+  --scene-ink:#faf4ef;
+  --scene-title:#e3f7b7;
+  --scene-accent:#f8c6dd;
+  --poster-highlight:var(--scene-accent);
+}
+/* Print inks belong to the track. Only changing the page selects another set. */
+body[data-page="1"]{--scene-ink:#fff1e7;--scene-title:#fff0b6;--scene-accent:#ffd2af}
+body[data-page="2"]{--scene-ink:#faf4ff;--scene-title:#f2e6ff;--scene-accent:#e2d6ff}
+body[data-page="3"]{--scene-ink:#fff3e4;--scene-title:#ffe5ac;--scene-accent:#ffd199}
+body[data-page="4"]{--scene-ink:#ebfaf7;--scene-title:#bdf5e9;--scene-accent:#a4ebed}
+body[data-page="5"]{--scene-ink:#fff1f4;--scene-title:#ffc6df;--scene-accent:#ffe2bb}
+body[data-page="6"]{--scene-ink:#fff2de;--scene-title:#ffd2a2;--scene-accent:#ffe597}
+body[data-page="7"]{--scene-ink:#fff5e6;--scene-title:#ffdf9e;--scene-accent:#ffcf83}
+body[data-page="8"]{--scene-ink:#ffeff4;--scene-title:#f9d4e5;--scene-accent:#ffd1bc}
+body[data-page="9"]{--scene-ink:#f0f7f4;--scene-title:#cce8ff;--scene-accent:#ceeeb4}
+body[data-page="13"]{
+  --scene-ink:#f8f1fb;--scene-title:#e4d9ff;--scene-accent:#d9e7ff
+}
+body .inkfield {
+  position:fixed;inset:0;pointer-events:none;overflow:hidden;
+  background-color:#17151d;
+  background-image:var(--fluid-mobile);
+  background-size:100% 100%;
+  background-position:center;
+  background-repeat:no-repeat;
+}
+body .inkfield::before, body .inkfield::after {content:none;display:none}
+@media (min-aspect-ratio:1/1) {body .inkfield{background-image:var(--fluid-wide)}}
+body .inkfield .poster-flow{position:absolute;display:block;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+
+/* Tone the entire moving print so light type stays legible across its brightest folds. */
+body .inkfield{filter:brightness(.72) saturate(1.08);transition:filter 950ms cubic-bezier(.68,0,.32,1)}
+body:is([data-page="0"],[data-page="2"]) .inkfield{filter:brightness(.60) saturate(1.12)}
