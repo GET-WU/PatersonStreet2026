@@ -120,8 +120,11 @@ export function mountFlowField(host=document.querySelector('.inkfield')){
   try{await im.decode();if(id!==revision||stopped)return;engine.setImage(im);ready=true;last=-Infinity;schedule()}catch{}
  }
  const theme=document.querySelector('meta[name="theme-color"]');
+ // iOS can paint the Home Screen's outer edges using the document background.
+ const tintBrowser=!document.documentElement.classList.contains('home-screen');
  let previousTop,previousBottom;
  function tint(s){
+  if(!tintBrowser)return;
   const hex=(i,strength)=>'#'+s.slice(i,i+3).map(v=>Math.round(255*v*strength).toString(16).padStart(2,'0')).join('');
   const top=hex(4,.50),bottom=hex(7,.28);
   if(top!==previousTop){if(theme)theme.content=top;document.documentElement.style.backgroundColor=top;previousTop=top}

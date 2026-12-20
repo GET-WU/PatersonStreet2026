@@ -161,3 +161,39 @@ body.text-only #copy #title{white-space:pre;max-width:none;font-size:min(13.7cqi
 #shareStatus{font-size:18px;margin:21px 0;line-height:1.45;text-wrap:balance}
 .share-controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 #shareURL{display:block;width:100%;margin:10px auto;padding:10px;border-radius:8px;font:16px system-ui;border:1px solid #fff6;background:#160f27;color:white}
+
+/* Installed apps have no Safari toolbar. Keep controls inside the drawable
+   viewport even on icons that still report a translucent status bar. */
+.home-screen #player{height:100dvh;min-height:100dvh}
+.home-screen body>.inkfield[aria-hidden]{inset:0;min-height:100dvh}
+@media (orientation:portrait){
+ .home-screen{
+  --home-top:calc(env(safe-area-inset-top,0px) + 36px);
+  --home-bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 4px));
+ }
+ .home-screen #albumLoader .load-label{top:var(--home-top)}
+ .home-screen #player{padding-block:var(--home-top) var(--home-bottom)}
+ .home-screen #advance{padding-right:2px}
+ /* Fade to the document colour at the screen edge, independently of the moving artwork. */
+ .home-screen body[data-page]::after{
+  content:"";position:fixed;inset:auto 0 0;height:calc(var(--home-bottom) + 24px);
+  pointer-events:none;z-index:0;background:linear-gradient(transparent,#17151b);
+ }
+ @supports (grid-template-rows:subgrid){
+  .home-screen body[data-page="0"] #player{
+   grid-template-rows:auto 2px auto minmax(0,1fr) auto auto;
+   grid-template-areas:"head" "meter" "heading" "art" "date" "foot";
+   row-gap:clamp(7px,1.5dvh,16px);
+  }
+  .home-screen body[data-page="0"] .event-poster{
+   position:static;grid-column:1;grid-row:3/6;display:grid;
+   grid-template-rows:subgrid;min-width:0;
+  }
+  .home-screen .event-poster h1.event-heading{
+   position:static;grid-row:1;font-size:min(17.6vw,8.8dvh,110px);
+  }
+  .home-screen body[data-page="0"] #stageWrap{margin:0}
+  .home-screen .event-date{position:static;grid-row:3;font-size:min(11.5vw,6.2dvh,99px)}
+  .home-screen .release-label{font-size:min(8.6vw,4.3dvh,66px)}
+ }
+}
