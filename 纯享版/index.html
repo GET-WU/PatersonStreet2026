@@ -83,12 +83,12 @@ window.coverBoot=(()=>{
  }
  const styles=Promise.all([link('stylesheet','album.css?v=11.11',6),link('stylesheet','poster-art.css?v=8.5',4)]);
  styles.catch(failed);
- for(const [path,weight] of [['album.js?v=11.13',7],['vendor/three.module.js',18],['display.js?v=11.11',5],['objects.js?v=11.11',5]])
+ for(const [path,weight] of [['album.js?v=11.14',7],['vendor/three.module.js',18],['display.js?v=11.14',5],['objects.js?v=11.14',5]])
   link('modulepreload',path,weight).catch(()=>{});
  return {styles,report,failed,begin(){clearTimeout(timer);retry.hidden=true;retry.onclick=null;report(5)},ready(){clearTimeout(timer);report(100)}};
 })();
 </script>
-<div class="inkfield" aria-hidden="true"></div><div class="event-poster"><h1 class="event-heading"><span>百德新街</span><span>第二屆群聚</span></h1><div class="event-date"><span class="release-label">官方專輯發行</span>2026.12.19</div></div><div class="stage" id="stage" aria-hidden="true"></div>
+<div class="inkfield" aria-hidden="true"></div><div class="stage" id="stage" aria-hidden="true"></div>
 <main id="player" inert><header><span class="brand"><i aria-hidden="true"></i>百德新街 <em>/</em> 二周目</span><div class="head-actions"><button id="sound" class="pill" hidden>開聲</button><button id="sensor" class="pill" hidden>開啟傾斜</button><button id="menu" class="pill">流程表 ☰</button></div></header>
 <div class="meter"><i></i></div><div id="stageWrap"></div>
 <div id="dateReel" hidden><div class="rewind-lockup"><div class="rewind-label"><p class="rewind-caption" aria-label="一切要从入群开始"><span aria-hidden="true">一</span><span aria-hidden="true">切</span><span aria-hidden="true">要</span><span aria-hidden="true">从</span><span aria-hidden="true">入</span><span aria-hidden="true">群</span><span aria-hidden="true">开</span><span aria-hidden="true">始</span></p></div><div class="reelWindow"><div id="dates"></div></div></div></div>
@@ -105,4 +105,4 @@ window.coverBoot=(()=>{
     <button class="pill" id="cancelShare">取消</button>
   </div>
 </dialog>
-<script type="module">import('./album.js?v=11.13').catch(error=>{console.error(error);coverBoot.failed()})</script><div id="toast" role="status" hidden></div></body></html>
+<script type="module">import('./album.js?v=11.14').catch(error=>{console.error(error);coverBoot.failed()})</script><div id="toast" role="status" hidden></div></body></html>
